@@ -14,6 +14,7 @@ import type {
 } from "@/lib/types";
 import { DEMO_SCENARIOS } from "@/data/demoScenarios";
 import { computeAbiskoAstronomy } from "@/lib/astronomy";
+import { fetchAuroraLive, fetchWeatherLive } from "@/lib/liveFeeds";
 import { evaluateVerdict } from "@/lib/verdict";
 import { TopBar } from "./layout/TopBar";
 import { BottomNav } from "./layout/BottomNav";
@@ -154,25 +155,19 @@ export function AbiskoApp() {
     };
   }, []);
 
-  // Fetch live server-side API routes (/api/weather & /api/aurora) with offline localStorage fallback
+  // Fetch live feeds (/api/* on Cloudflare Pages, with automatic direct CORS fallback on GitHub Pages)
   const fetchLiveFeeds = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [weatherRes, auroraRes] = await Promise.allSettled([
-        fetch("/api/weather"),
-        fetch("/api/aurora"),
+      const [nextWeather, nextAurora] = await Promise.all([
+        fetchWeatherLive(),
+        fetchAuroraLive(),
       ]);
 
-      let nextWeather: WeatherSnapshot | null = null;
-      let nextAurora: AuroraSnapshot | null = null;
-
-      if (weatherRes.status === "fulfilled" && weatherRes.value.ok) {
-        nextWeather = (await weatherRes.value.json()) as WeatherSnapshot;
+      if (nextWeather) {
         setLiveWeather(nextWeather);
       }
-
-      if (auroraRes.status === "fulfilled" && auroraRes.value.ok) {
-        nextAurora = (await auroraRes.value.json()) as AuroraSnapshot;
+      if (nextAurora) {
         setLiveAurora(nextAurora);
       }
 

@@ -1,12 +1,12 @@
-const STATIC_CACHE = "abisko-aurora-pwa-v3";
-const API_CACHE = "abisko-aurora-api-v3";
+const STATIC_CACHE = "abisko-aurora-pwa-v4";
+const API_CACHE = "abisko-aurora-api-v4";
 
 const PRECACHE_URLS = [
-  "/",
-  "/manifest.webmanifest",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/apple-touch-icon.png",
+  "./",
+  "./manifest.webmanifest",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -40,17 +40,15 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Skip Vite dev HMR endpoints
   if (
-    url.pathname.startsWith("/@vite") ||
-    url.pathname.startsWith("/@react-refresh") ||
-    url.pathname.startsWith("/src/")
+    url.pathname.includes("/@vite") ||
+    url.pathname.includes("/@react-refresh") ||
+    url.pathname.includes("/src/")
   ) {
     return;
   }
 
-  // Network-first with cache fallback for live API endpoints
-  if (url.pathname.startsWith("/api/")) {
+  if (url.pathname.includes("/api/")) {
     event.respondWith(
       fetch(request)
         .then((response) => {
@@ -65,7 +63,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with offline cache fallback for app shell & static assets
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -79,7 +76,7 @@ self.addEventListener("fetch", (event) => {
         caches
           .match(request)
           .then((res) =>
-            res || (request.mode === "navigate" ? caches.match("/") : undefined)
+            res || (request.mode === "navigate" ? caches.match("./") : undefined)
           )
       )
   );

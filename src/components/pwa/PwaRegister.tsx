@@ -1,4 +1,3 @@
-
 import { useEffect } from "react";
 
 export function PwaRegister() {
@@ -8,7 +7,7 @@ export function PwaRegister() {
     }
 
     const register = () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
         // Ignore registration errors in unsupported/private contexts
       });
     };
