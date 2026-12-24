@@ -32,6 +32,14 @@ interface MetResponse {
   };
 }
 
+interface HourlyPoint {
+  timeLabel: string;
+  low: number;
+  mid: number;
+  high: number;
+  tempC: number;
+}
+
 function clampPct(value: unknown, fallback = 0): number {
   if (typeof value !== "number" || Number.isNaN(value)) return fallback;
   return Math.max(0, Math.min(100, Math.round(value)));
@@ -48,44 +56,48 @@ function formatCetHour(iso: string): string {
   }).format(d);
 }
 
-function summarizeNextHours(series: MetTimeseriesEntry[]): string {
-  const window = series.slice(0, 7);
-  if (window.length < 2) {
+function findClosestIndex(series: MetTimeseriesEntry[]): number {
+  const nowMs = Date.now();
+  let bestIdx = 0;
+  let bestDiff = Infinity;
+  for (let i = 0; i < Math.min(series.length, 12); i++) {
+    const t = Date.parse(series[i].time);
+    if (Number.isNaN(t)) continue;
+    const diff = Math.abs(t - nowMs);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function summarizeHourly(points: HourlyPoint[]): string {
+  if (points.length < 2) {
     return "Forecast trend unavailable — check local sky webcams.";
   }
 
-  const getBlocking = (entry: MetTimeseriesEntry): number => {
-    const det = entry.data?.instant?.details;
-    const low = clampPct(det?.cloud_area_fraction_low, 0);
-    const mid = clampPct(det?.cloud_area_fraction_medium, 0);
-    return Math.max(low, Math.round(mid * 0.85));
-  };
+  const blocking = (p: HourlyPoint) => Math.max(p.low, Math.round(p.mid * 0.85));
+  const nowB = blocking(points[0]);
+  const future = points.slice(1);
+  const vals = future.map(blocking);
+  const endTime = points[points.length - 1].timeLabel;
 
-  const nowBlocking = getBlocking(window[0]);
-  const future = window.slice(1);
-  const futureValues = future.map(getBlocking);
-  const minFuture = Math.min(...futureValues);
-  const maxFuture = Math.max(...futureValues);
-  const endTime = formatCetHour(window[window.length - 1].time);
-
-  if (nowBlocking <= 35 && maxFuture <= 40) {
+  if (nowB <= 35 && Math.max(...vals) <= 40) {
     return `Clear low/mid skies expected to hold through ${endTime} CET.`;
   }
-  if (nowBlocking <= 35 && maxFuture > 55) {
-    const idx = futureValues.findIndex((v) => v > 55);
-    return `Clear now, with lower clouds building around ${formatCetHour(future[idx].time)} CET.`;
+  if (nowB <= 35 && Math.max(...vals) > 55) {
+    const idx = vals.findIndex((v) => v > 55);
+    return `Clear now, with lower clouds building around ${future[idx].timeLabel} CET.`;
   }
-  if (nowBlocking > 55 && minFuture <= 35) {
-    const idx = futureValues.findIndex((v) => v <= 35);
-    return `Low clouds breaking up — clearer window expected around ${formatCetHour(future[idx].time)} CET.`;
+  if (nowB > 55 && Math.min(...vals) <= 35) {
+    const idx = vals.findIndex((v) => v <= 35);
+    return `Low clouds breaking up — clearer window around ${future[idx].timeLabel} CET.`;
   }
-  if (nowBlocking > 55 && minFuture <= 55) {
-    return `Mostly cloudy next few hours with thin breaks before ${endTime} CET.`;
-  }
-  if (nowBlocking > 55) {
+  if (nowB > 55) {
     return `Low cloud deck persisting through ${endTime} CET — watch Abisko webcam for Blue Hole gaps.`;
   }
-  return `Variable patchy valley clouds expected through ${endTime} CET.`;
+  return `Patchy valley clouds expected through ${endTime} CET.`;
 }
 
 function fallbackPayload() {
@@ -103,9 +115,10 @@ function fallbackPayload() {
 
 export const onRequestGet: PagesFunction = async (context) => {
   const cache = caches.default;
-  const cacheKey = new Request(new URL("/api/weather", context.request.url).toString(), {
-    method: "GET",
-  });
+  const cacheKey = new Request(
+    new URL("/api/weather", context.request.url).toString(),
+    { method: "GET" }
+  );
 
   const cached = await cache.match(cacheKey);
   if (cached) {
@@ -136,10 +149,29 @@ export const onRequestGet: PagesFunction = async (context) => {
 
     const data = (await upstream.json()) as MetResponse;
     const series = data.properties?.timeseries ?? [];
-    const details = series[0]?.data?.instant?.details;
+    if (series.length === 0) throw new Error("Empty timeseries");
+
+    const currentIdx = findClosestIndex(series);
+    const details = series[currentIdx]?.data?.instant?.details;
     if (!details) {
       throw new Error("MET Norway missing instant details");
     }
+
+    const hourlyForecast: HourlyPoint[] = series
+      .slice(currentIdx, currentIdx + 6)
+      .map((entry) => {
+        const d = entry.data?.instant?.details;
+        return {
+          timeLabel: formatCetHour(entry.time),
+          low: clampPct(d?.cloud_area_fraction_low, 0),
+          mid: clampPct(d?.cloud_area_fraction_medium, 0),
+          high: clampPct(d?.cloud_area_fraction_high, 0),
+          tempC:
+            typeof d?.air_temperature === "number"
+              ? Math.round(d.air_temperature)
+              : -8,
+        };
+      });
 
     const low = clampPct(details.cloud_area_fraction_low, 0);
     const mid = clampPct(details.cloud_area_fraction_medium, 0);
@@ -160,7 +192,8 @@ export const onRequestGet: PagesFunction = async (context) => {
           ? Math.round(details.wind_from_direction)
           : 250,
       clouds: { low, mid, high, total },
-      nextHoursCloudSummary: summarizeNextHours(series),
+      nextHoursCloudSummary: summarizeHourly(hourlyForecast),
+      hourlyForecast,
       updatedAt: data.properties?.meta?.updated_at ?? new Date().toISOString(),
       source: "live",
     };

@@ -13,12 +13,21 @@ export interface CloudLayerData {
   total: number; // 0-100 %
 }
 
+export interface HourlyCloudPoint {
+  timeLabel: string; // e.g. "21:00"
+  low: number;
+  mid: number;
+  high: number;
+  tempC: number;
+}
+
 export interface WeatherSnapshot {
   temperatureC: number;
   windSpeedMs: number;
   windDirectionDeg: number;
   clouds: CloudLayerData;
   nextHoursCloudSummary: string;
+  hourlyForecast?: HourlyCloudPoint[];
   updatedAt: string;
   source: "demo" | "live" | "fallback";
 }
@@ -27,7 +36,7 @@ export interface AuroraSnapshot {
   bz: number; // nT (negative = southward = favorable)
   bt: number; // nT total IMF
   speed: number; // km/s solar wind speed
-  density: number; // p/cm³ proton density
+  density: number | null; // p/cm³ proton density (optional on lightweight summary feed)
   kp: number; // 0-9 planetary K-index
   activityLabel: "Quiet" | "Unsettled" | "Active" | "Minor Storm" | "Strong Storm";
   updatedAt: string;

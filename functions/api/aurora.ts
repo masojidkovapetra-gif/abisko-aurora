@@ -1,15 +1,13 @@
 /// <reference types="@cloudflare/workers-types" />
 
-const MAG_URLS = [
-  "https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json",
-  "https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json",
-];
-const PLASMA_URLS = [
-  "https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json",
-  "https://services.swpc.noaa.gov/products/solar-wind/plasma-1-day.json",
-];
-const KP_URL =
+const NOAA_MAG_SUMMARY_URL =
+  "https://services.swpc.noaa.gov/products/summary/solar-wind-mag-field.json";
+const NOAA_SPEED_SUMMARY_URL =
+  "https://services.swpc.noaa.gov/products/summary/solar-wind-speed.json";
+const NOAA_KP_URL =
   "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json";
+const NOAA_KP_1M_URL =
+  "https://services.swpc.noaa.gov/json/planetary_k_index_1m.json";
 
 const USER_AGENT =
   "AbiskoAuroraPWA/1.0 (https://abisko-aurora.pages.dev; support@abisko-aurora.app)";
@@ -32,97 +30,16 @@ function parseSwpcTimeMs(raw: unknown): number {
   return Number.isNaN(ms) ? 0 : ms;
 }
 
-interface FieldExtractor {
-  target: string;
-  aliases: string[];
-}
-
-function extractLatestRecord(
-  rows: unknown,
-  fields: FieldExtractor[]
-): { values: Record<string, number>; timeMs: number } | null {
-  if (!Array.isArray(rows) || rows.length === 0) return null;
-
-  const first = rows[0];
-
-  if (Array.isArray(first)) {
-    const headers = first.map((h) => String(h).toLowerCase());
-    const timeIdx = headers.indexOf("time_tag");
-    const colIndices = fields.map((f) => {
-      for (const alias of f.aliases) {
-        const idx = headers.indexOf(alias.toLowerCase());
-        if (idx !== -1) return idx;
-      }
-      return -1;
-    });
-    if (colIndices.some((idx) => idx === -1)) return null;
-
-    let best: { values: Record<string, number>; timeMs: number } | null = null;
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i];
-      if (!Array.isArray(row)) continue;
-      const values: Record<string, number> = {};
-      let valid = true;
-      for (let f = 0; f < fields.length; f++) {
-        const num = parseNumeric(row[colIndices[f]]);
-        if (num === null) {
-          valid = false;
-          break;
-        }
-        values[fields[f].target] = num;
-      }
-      if (!valid) continue;
-      const timeMs = parseSwpcTimeMs(timeIdx >= 0 ? row[timeIdx] : null);
-      if (!best || timeMs >= best.timeMs) {
-        best = { values, timeMs };
-      }
-    }
-    return best;
+function unwrapLatestObject(payload: unknown): Record<string, unknown> | null {
+  if (Array.isArray(payload) && payload.length > 0) {
+    const item = payload[payload.length - 1];
+    return typeof item === "object" && item !== null
+      ? (item as Record<string, unknown>)
+      : null;
   }
-
-  if (typeof first === "object" && first !== null) {
-    let bestActive: { values: Record<string, number>; timeMs: number } | null = null;
-    let bestAny: { values: Record<string, number>; timeMs: number } | null = null;
-
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      if (typeof row !== "object" || row === null) continue;
-      const lowerMap = new Map<string, unknown>();
-      for (const [k, v] of Object.entries(row as Record<string, unknown>)) {
-        lowerMap.set(k.toLowerCase(), v);
-      }
-
-      const values: Record<string, number> = {};
-      let valid = true;
-      for (const field of fields) {
-        let found: number | null = null;
-        for (const alias of field.aliases) {
-          const num = parseNumeric(lowerMap.get(alias.toLowerCase()));
-          if (num !== null) {
-            found = num;
-            break;
-          }
-        }
-        if (found === null) {
-          valid = false;
-          break;
-        }
-        values[field.target] = found;
-      }
-      if (!valid) continue;
-
-      const timeMs = parseSwpcTimeMs(lowerMap.get("time_tag"));
-      const isActive = lowerMap.get("active") === true;
-      if (isActive && (!bestActive || timeMs >= bestActive.timeMs)) {
-        bestActive = { values, timeMs };
-      }
-      if (!bestAny || timeMs >= bestAny.timeMs) {
-        bestAny = { values, timeMs };
-      }
-    }
-    return bestActive ?? bestAny;
+  if (typeof payload === "object" && payload !== null) {
+    return payload as Record<string, unknown>;
   }
-
   return null;
 }
 
@@ -134,7 +51,7 @@ function classifyActivity(kp: number, bz: number, speed: number) {
   return "Quiet";
 }
 
-async function fetchJsonWithTimeout(url: string): Promise<unknown[]> {
+async function fetchJson(url: string): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -143,21 +60,10 @@ async function fetchJsonWithTimeout(url: string): Promise<unknown[]> {
       signal: controller.signal,
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as unknown[];
+    return await res.json();
   } finally {
     clearTimeout(timer);
   }
-}
-
-async function fetchFirstAvailable(urls: string[]): Promise<unknown[] | null> {
-  for (const url of urls) {
-    try {
-      return await fetchJsonWithTimeout(url);
-    } catch {
-      // Try next fallback URL
-    }
-  }
-  return null;
 }
 
 function fallbackPayload() {
@@ -165,7 +71,7 @@ function fallbackPayload() {
     bz: -2.4,
     bt: 5.5,
     speed: 430,
-    density: 4.8,
+    density: null,
     kp: 2.3,
     activityLabel: "Unsettled",
     updatedAt: new Date().toISOString(),
@@ -175,9 +81,10 @@ function fallbackPayload() {
 
 export const onRequestGet: PagesFunction = async (context) => {
   const cache = caches.default;
-  const cacheKey = new Request(new URL("/api/aurora", context.request.url).toString(), {
-    method: "GET",
-  });
+  const cacheKey = new Request(
+    new URL("/api/aurora", context.request.url).toString(),
+    { method: "GET" }
+  );
 
   const cached = await cache.match(cacheKey);
   if (cached) {
@@ -189,31 +96,32 @@ export const onRequestGet: PagesFunction = async (context) => {
     });
   }
 
-  const [magPayload, plasmaPayload, kpPayload] = await Promise.all([
-    fetchFirstAvailable(MAG_URLS),
-    fetchFirstAvailable(PLASMA_URLS),
-    fetchJsonWithTimeout(KP_URL).catch(() => null),
+  const [magRes, speedRes, kpRes, kp1mRes] = await Promise.allSettled([
+    fetchJson(NOAA_MAG_SUMMARY_URL),
+    fetchJson(NOAA_SPEED_SUMMARY_URL),
+    fetchJson(NOAA_KP_URL),
+    fetchJson(NOAA_KP_1M_URL),
   ]);
 
-  const mag = magPayload
-    ? extractLatestRecord(magPayload, [
-        { target: "bz", aliases: ["bz_gsm", "bz_gse"] },
-        { target: "bt", aliases: ["bt"] },
-      ])
-    : null;
+  const magObj =
+    magRes.status === "fulfilled" ? unwrapLatestObject(magRes.value) : null;
+  const speedObj =
+    speedRes.status === "fulfilled" ? unwrapLatestObject(speedRes.value) : null;
+  const kpObj =
+    kpRes.status === "fulfilled" ? unwrapLatestObject(kpRes.value) : null;
+  const kp1mObj =
+    kp1mRes.status === "fulfilled" ? unwrapLatestObject(kp1mRes.value) : null;
 
-  const plasma = plasmaPayload
-    ? extractLatestRecord(plasmaPayload, [
-        { target: "speed", aliases: ["proton_speed", "speed"] },
-        { target: "density", aliases: ["proton_density", "density"] },
-      ])
-    : null;
+  const bz = parseNumeric(magObj?.bz_gsm ?? magObj?.Bz ?? magObj?.bz);
+  const bt = parseNumeric(magObj?.bt ?? magObj?.Bt);
+  const speed = parseNumeric(
+    speedObj?.proton_speed ?? speedObj?.WindSpeed ?? speedObj?.speed
+  );
+  const kp1m = parseNumeric(kp1mObj?.estimated_kp ?? kp1mObj?.kp_index);
+  const kp3h = parseNumeric(kpObj?.Kp ?? kpObj?.kp);
+  const kp = kp1m ?? kp3h;
 
-  const kpData = kpPayload
-    ? extractLatestRecord(kpPayload, [{ target: "kp", aliases: ["kp", "kp_index"] }])
-    : null;
-
-  if (!mag && !plasma && !kpData) {
+  if (bz === null && speed === null && kp === null) {
     return new Response(JSON.stringify(fallbackPayload()), {
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -223,24 +131,26 @@ export const onRequestGet: PagesFunction = async (context) => {
     });
   }
 
-  const fb = fallbackPayload();
-  const bz = mag ? Number(mag.values.bz.toFixed(1)) : fb.bz;
-  const bt = mag ? Number(mag.values.bt.toFixed(1)) : fb.bt;
-  const speed = plasma ? Math.round(plasma.values.speed) : fb.speed;
-  const density = plasma ? Number(plasma.values.density.toFixed(1)) : fb.density;
-  const kp = kpData ? Number(kpData.values.kp.toFixed(1)) : fb.kp;
+  const finalBz = bz !== null ? Number(bz.toFixed(1)) : -2.0;
+  const finalBt = bt !== null ? Number(bt.toFixed(1)) : Math.max(4, Math.abs(finalBz));
+  const finalSpeed = speed !== null ? Math.round(speed) : 420;
+  const finalKp = kp !== null ? Number(kp.toFixed(1)) : 2.3;
 
-  const newestMs = Math.max(mag?.timeMs ?? 0, plasma?.timeMs ?? 0, kpData?.timeMs ?? 0);
-  const updatedAt = newestMs > 0 ? new Date(newestMs).toISOString() : new Date().toISOString();
+  const newestMs = Math.max(
+    parseSwpcTimeMs(magObj?.time_tag ?? magObj?.TimeStamp),
+    parseSwpcTimeMs(speedObj?.time_tag ?? speedObj?.TimeStamp),
+    parseSwpcTimeMs(kp1mObj?.time_tag ?? kpObj?.time_tag)
+  );
 
   const snapshot = {
-    bz,
-    bt,
-    speed,
-    density,
-    kp,
-    activityLabel: classifyActivity(kp, bz, speed),
-    updatedAt,
+    bz: finalBz,
+    bt: finalBt,
+    speed: finalSpeed,
+    density: null,
+    kp: finalKp,
+    activityLabel: classifyActivity(finalKp, finalBz, finalSpeed),
+    updatedAt:
+      newestMs > 0 ? new Date(newestMs).toISOString() : new Date().toISOString(),
     source: "live",
   };
 

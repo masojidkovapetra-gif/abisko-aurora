@@ -136,16 +136,22 @@ export function TechDrawer({ aurora }: TechDrawerProps) {
 
             <div className="rounded-2xl bg-[var(--bg-surface-subtle)] p-3.5">
               <div className="text-[11px] font-medium text-[var(--text-muted)]">
-                Proton Density
+                {aurora.density !== null ? "Proton Density" : "Magnetic Field (Bt)"}
               </div>
               <div className="mono-num mt-1 text-xl font-semibold text-[var(--text-primary)]">
-                {aurora.density.toFixed(1)}{" "}
+                {aurora.density !== null
+                  ? aurora.density.toFixed(1)
+                  : aurora.bt.toFixed(1)}{" "}
                 <span className="text-xs font-normal text-[var(--text-muted)]">
-                  p/cm³
+                  {aurora.density !== null ? "p/cm³" : "nT"}
                 </span>
               </div>
               <div className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                Total field Bt {aurora.bt.toFixed(1)} nT
+                {aurora.density !== null
+                  ? `Total field Bt ${aurora.bt.toFixed(1)} nT`
+                  : aurora.bt >= 10
+                    ? "Strong solar magnetic field"
+                    : "Normal IMF field strength"}
               </div>
             </div>
 

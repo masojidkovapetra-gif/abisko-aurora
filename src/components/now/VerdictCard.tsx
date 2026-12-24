@@ -229,7 +229,7 @@ export function VerdictCard({
             </span>
             <span className="inline-flex items-center gap-1">
               <Wind className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-              {weather.windSpeedMs.toFixed(1)}
+              {weather.windSpeedMs.toFixed(1)} m/s
             </span>
           </div>
         </div>

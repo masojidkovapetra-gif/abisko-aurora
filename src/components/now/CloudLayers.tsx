@@ -146,6 +146,56 @@ export function CloudLayers({ weather }: CloudLayersProps) {
         </div>
       </div>
 
+      {/* Next 6 Hours Live Forecast Strip */}
+      {weather.hourlyForecast && weather.hourlyForecast.length > 0 && (
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <span>Next 6 Hours (Clear Sky %)</span>
+            <span>CET</span>
+          </div>
+          <div className="grid grid-cols-6 gap-1.5">
+            {weather.hourlyForecast.slice(0, 6).map((pt, idx) => {
+              const blocking = Math.max(pt.low, Math.round(pt.mid * 0.85));
+              const clearPct = Math.max(0, 100 - blocking);
+              const barColor =
+                clearPct >= 65
+                  ? "var(--accent-go)"
+                  : clearPct >= 35
+                    ? "var(--accent-wait)"
+                    : "var(--accent-stop)";
+              return (
+                <div
+                  key={`${pt.timeLabel}-${idx}`}
+                  className="flex flex-col items-center rounded-xl bg-[var(--bg-surface-subtle)] px-1 py-2 border border-[var(--border-subtle)]"
+                >
+                  <span className="mono-num text-[10px] font-medium text-[var(--text-muted)]">
+                    {idx === 0 ? "Now" : pt.timeLabel.slice(0, 2) + "h"}
+                  </span>
+                  <div className="my-1.5 flex h-10 w-2 items-end overflow-hidden rounded-full bg-[var(--bg-canvas)]/70">
+                    <div
+                      className="w-full rounded-full"
+                      style={{
+                        height: `${Math.max(12, clearPct)}%`,
+                        background: barColor,
+                      }}
+                    />
+                  </div>
+                  <span
+                    className="mono-num text-[11px] font-semibold"
+                    style={{ color: barColor }}
+                  >
+                    {clearPct}%
+                  </span>
+                  <span className="mono-num text-[10px] text-[var(--text-muted)]">
+                    {pt.tempC}°
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Simple 1-sentence tip */}
       <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl bg-[var(--bg-surface-subtle)] p-3.5">
         <Info
@@ -163,7 +213,7 @@ export function CloudLayers({ weather }: CloudLayersProps) {
       </div>
 
       <p className="mt-3 text-xs text-[var(--text-muted)]">
-        Next 6 hours: {weather.nextHoursCloudSummary}
+        Forecast trend: {weather.nextHoursCloudSummary}
       </p>
     </section>
   );
