@@ -41,14 +41,31 @@ export function NowTab({
   onOpenSpots,
 }: NowTabProps) {
   const isLive = dataMode === "live";
-  const hasFallback =
-    isLive && (weather.source === "fallback" || aurora.source === "fallback");
+  const weatherLive = weather.source === "live";
+  const auroraLive = aurora.source === "live";
+  const hasFallback = isLive && (!weatherLive || !auroraLive);
 
   const syncedLabel = (() => {
     if (!lastSyncedAt) return "Syncing live feeds…";
     const d = new Date(lastSyncedAt);
     if (Number.isNaN(d.getTime())) return "Live feeds synced";
     return `Updated ${formatAbiskoTime(d)} CET`;
+  })();
+
+  const liveStatusText = (() => {
+    if (!isLive) {
+      return `Demo · ${DEMO_SCENARIO_LIST.find((s) => s.id === dataMode)?.name ?? "Preview"}`;
+    }
+    if (weatherLive && auroraLive) {
+      return `Live · MET & NOAA · ${syncedLabel}`;
+    }
+    if (weatherLive && !auroraLive) {
+      return "Live MET Weather · Solar feed retrying";
+    }
+    if (!weatherLive && auroraLive) {
+      return "Live NOAA Solar · Weather retrying";
+    }
+    return "Offline · Showing fallback estimate";
   })();
 
   return (
@@ -66,13 +83,7 @@ export function NowTab({
                   : "var(--accent-go)",
             }}
           />
-          <span className="truncate">
-            {!isLive
-              ? `Demo · ${DEMO_SCENARIO_LIST.find((s) => s.id === dataMode)?.name ?? "Preview"}`
-              : hasFallback
-                ? "Fallback · Live feed temporarily offline"
-                : `Live · MET & NOAA · ${syncedLabel}`}
-          </span>
+          <span className="truncate">{liveStatusText}</span>
         </div>
 
         {isLive ? (
