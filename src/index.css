@@ -1,0 +1,250 @@
+@import "tailwindcss";
+
+:root {
+  --font-jakarta: "Plus Jakarta Sans";
+  --font-jetbrains: "JetBrains Mono";
+
+  --bg-canvas: #05090f;
+  --bg-canvas-top: #0d1927;
+  --bg-surface: rgba(15, 23, 35, 0.86);
+  --bg-surface-solid: #0f1723;
+  --bg-surface-elevated: rgba(24, 36, 54, 0.92);
+  --bg-surface-glass: rgba(10, 16, 26, 0.92);
+  --bg-surface-subtle: rgba(255, 255, 255, 0.05);
+
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --specular-top: rgba(255, 255, 255, 0.09);
+
+  --text-primary: #f4f7fb;
+  --text-secondary: #a7b6ca;
+  --text-muted: #6f829b;
+
+  --accent-go: #3ce6a8;
+  --accent-go-soft: rgba(60, 230, 168, 0.15);
+  --accent-wait: #fbbf24;
+  --accent-wait-soft: rgba(251, 191, 36, 0.15);
+  --accent-stop: #fb7185;
+  --accent-stop-soft: rgba(251, 113, 133, 0.15);
+  --accent-sky: #38bdf8;
+  --accent-sky-soft: rgba(56, 189, 248, 0.15);
+  --accent-storm: #2dd4bf;
+
+  --map-water: #091a2c;
+  --map-water-deep: #061220;
+  --map-land: #111b28;
+  --map-contour: #1d2d40;
+  --map-mountain: #162334;
+  --map-road: #5d7088;
+  --map-rail: #3c4d63;
+  --map-pin: #38bdf8;
+  --map-pin-active: #3ce6a8;
+  --map-pin-text: #051018;
+
+  --slider-track: rgba(255, 255, 255, 0.16);
+  --slider-thumb: #f4f7fb;
+
+  --shadow-card: 0 12px 32px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--specular-top);
+  --shadow-floating: 0 20px 44px -12px rgba(0, 0, 0, 0.75), inset 0 1px 0 var(--specular-top);
+}
+
+[data-theme="red-night"] {
+  --bg-canvas: #040101;
+  --bg-canvas-top: #0b0202;
+  --bg-surface: rgba(18, 4, 4, 0.94);
+  --bg-surface-solid: #120404;
+  --bg-surface-elevated: rgba(31, 7, 7, 0.96);
+  --bg-surface-glass: rgba(13, 2, 2, 0.96);
+  --bg-surface-subtle: rgba(220, 48, 48, 0.085);
+
+  --border-subtle: rgba(220, 48, 48, 0.22);
+  --border-strong: rgba(220, 48, 48, 0.38);
+  --specular-top: rgba(220, 48, 48, 0.14);
+
+  --text-primary: #dc3b3b;
+  --text-secondary: #a12b2b;
+  --text-muted: #701d1d;
+
+  --accent-go: #e03e3e;
+  --accent-go-soft: rgba(224, 62, 62, 0.17);
+  --accent-wait: #b83232;
+  --accent-wait-soft: rgba(184, 50, 50, 0.16);
+  --accent-stop: #942626;
+  --accent-stop-soft: rgba(148, 38, 38, 0.16);
+  --accent-sky: #c43535;
+  --accent-sky-soft: rgba(196, 53, 53, 0.16);
+  --accent-storm: #e84545;
+
+  --map-water: #0b0202;
+  --map-water-deep: #070101;
+  --map-land: #140404;
+  --map-contour: #280a0a;
+  --map-mountain: #1d0606;
+  --map-road: #5e1818;
+  --map-rail: #421111;
+  --map-pin: #a62b2b;
+  --map-pin-active: #e03e3e;
+  --map-pin-text: #090101;
+
+  --slider-track: rgba(220, 48, 48, 0.24);
+  --slider-thumb: #dc3b3b;
+
+  --shadow-card: 0 12px 32px -16px rgba(0, 0, 0, 0.9), inset 0 1px 0 var(--specular-top);
+  --shadow-floating: 0 20px 44px -12px rgba(0, 0, 0, 0.92), inset 0 1px 0 var(--specular-top);
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(110% 48% at 50% -6%, var(--bg-canvas-top) 0%, transparent 64%),
+    linear-gradient(180deg, var(--bg-canvas) 0%, var(--bg-canvas) 100%)
+    fixed;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.surface-card {
+  background: linear-gradient(
+    180deg,
+    var(--bg-surface) 0%,
+    var(--bg-surface-solid) 100%
+  );
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card);
+  transition: background-color 200ms ease, border-color 200ms ease, transform 160ms ease;
+}
+
+.surface-elevated {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 1px 0 var(--specular-top);
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.glass-bar {
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-floating);
+}
+
+.mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-theme="red-night"] .night-media-filter {
+  filter: grayscale(100%) sepia(100%) hue-rotate(-52deg) saturate(460%) brightness(0.42) contrast(1.18);
+}
+
+@keyframes auroraDrift {
+  0%, 100% {
+    transform: translateX(-3%) scaleY(1);
+    opacity: 0.78;
+  }
+  50% {
+    transform: translateX(3%) scaleY(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes auroraDriftFast {
+  0%, 100% {
+    transform: translateX(-5%) skewX(-3deg) scaleY(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateX(5%) skewX(3deg) scaleY(1.1);
+    opacity: 1;
+  }
+}
+
+@keyframes cloudDrift {
+  0%, 100% {
+    transform: translateX(-2.5%);
+  }
+  50% {
+    transform: translateX(2.5%);
+  }
+}
+
+.animate-aurora-slow {
+  animation: auroraDrift 11s ease-in-out infinite;
+}
+
+.animate-aurora-fast {
+  animation: auroraDriftFast 4.2s ease-in-out infinite;
+}
+
+.animate-cloud-drift {
+  animation: cloudDrift 14s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-aurora-slow,
+  .animate-aurora-fast,
+  .animate-cloud-drift {
+    animation: none;
+  }
+}
+
+input[type="range"].nordic-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--slider-track);
+  outline: none;
+}
+
+input[type="range"].nordic-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--slider-thumb);
+  border: 3px solid var(--bg-canvas);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+input[type="range"].nordic-slider::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--slider-thumb);
+  border: 3px solid var(--bg-canvas);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
