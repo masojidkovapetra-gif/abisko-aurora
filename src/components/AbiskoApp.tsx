@@ -275,7 +275,9 @@ export function AbiskoApp() {
 
         {activeTab === "camera" && <CameraTab />}
 
-        {activeTab === "sky" && <SkyTab astronomy={astronomy} />}
+        {activeTab === "sky" && (
+          <SkyTab astronomy={astronomy} weather={activeWeather} />
+        )}
       </main>
 
       <BottomNav activeTab={activeTab} onChangeTab={handleChangeTab} />

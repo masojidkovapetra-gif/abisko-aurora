@@ -1,5 +1,5 @@
-const STATIC_CACHE = "abisko-aurora-pwa-v6";
-const API_CACHE = "abisko-aurora-api-v6";
+const STATIC_CACHE = "abisko-aurora-pwa-v7";
+const API_CACHE = "abisko-aurora-api-v7";
 
 const PRECACHE_URLS = [
   "./",
@@ -7,6 +7,8 @@ const PRECACHE_URLS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/apple-touch-icon.png",
+  "./images/aurora-lapporten.jpg",
+  "./images/arctic-night-sky.jpg",
 ];
 
 self.addEventListener("install", (event) => {
