@@ -51,11 +51,21 @@ export interface CompassGuidance {
   spreadArcDeg: number; // visual cone width
 }
 
+export type SkyVisualMode = "daylight" | "cloudy" | "stars" | "aurora" | "storm";
+
+export interface VerdictCheck {
+  label: string;
+  value: string;
+  status: "pass" | "warn" | "fail";
+}
+
 export interface VerdictResult {
   tone: VerdictTone;
+  skyVisual: SkyVisualMode;
   statusLabel: string;
   headline: string;
   subline: string;
+  checks: VerdictCheck[];
   where: string;
   how: string;
   why: string;

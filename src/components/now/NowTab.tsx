@@ -115,7 +115,6 @@ export function NowTab({
       <VerdictCard
         verdict={verdict}
         weather={weather}
-        aurora={aurora}
         onOpenSpots={onOpenSpots}
       />
 

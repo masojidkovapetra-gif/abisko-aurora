@@ -59,8 +59,10 @@ function getSkyState(sunAltDeg: number): {
   if (sunAltDeg <= -18) return { skyState: "Dark Sky", isDarkEnough: true };
   if (sunAltDeg <= -12)
     return { skyState: "Astronomical Twilight", isDarkEnough: true };
-  if (sunAltDeg <= -6)
+  if (sunAltDeg <= -10)
     return { skyState: "Nautical Twilight", isDarkEnough: true };
+  if (sunAltDeg <= -6)
+    return { skyState: "Nautical Twilight", isDarkEnough: false };
   if (sunAltDeg <= 0) return { skyState: "Civil Twilight", isDarkEnough: false };
   return { skyState: "Daylight", isDarkEnough: false };
 }

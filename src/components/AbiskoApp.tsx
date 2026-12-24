@@ -25,32 +25,31 @@ import { SkyTab } from "./sky/SkyTab";
 
 const THEME_STORAGE_KEY = "abisko-aurora-red-night-v1";
 const THEME_EVENT = "abisko-theme-change";
-const LIVE_CACHE_KEY = "abisko-aurora-live-cache-v1";
-const INITIAL_SSR_DATE = new Date("2026-12-24T21:00:00Z");
+const LIVE_CACHE_KEY = "abisko-aurora-live-cache-v2";
 
 const INITIAL_WEATHER_FALLBACK: WeatherSnapshot = {
-  temperatureC: -10,
-  windSpeedMs: 3.2,
+  temperatureC: -8,
+  windSpeedMs: 3.0,
   windDirectionDeg: 255,
   clouds: {
-    low: 18,
-    mid: 22,
-    high: 35,
-    total: 40,
+    low: 50,
+    mid: 50,
+    high: 50,
+    total: 50,
   },
   nextHoursCloudSummary: "Fetching live MET Norway cloud layers for Abisko…",
-  updatedAt: "2026-12-24T21:00:00.000Z",
+  updatedAt: "",
   source: "fallback",
 };
 
 const INITIAL_AURORA_FALLBACK: AuroraSnapshot = {
-  bz: -2.8,
-  bt: 5.8,
-  speed: 440,
-  density: 5.2,
-  kp: 2.7,
-  activityLabel: "Unsettled",
-  updatedAt: "2026-12-24T21:00:00.000Z",
+  bz: 0,
+  bt: 4.0,
+  speed: 380,
+  density: null,
+  kp: 1.0,
+  activityLabel: "Quiet",
+  updatedAt: "",
   source: "fallback",
 };
 
@@ -93,7 +92,7 @@ function getOfflineSnapshot(): boolean {
 export function AbiskoApp() {
   const [activeTab, setActiveTab] = useState<TabId>("now");
   const [dataMode, setDataMode] = useState<DataMode>("live");
-  const [nowDate, setNowDate] = useState<Date>(INITIAL_SSR_DATE);
+  const [nowDate, setNowDate] = useState<Date>(() => new Date());
 
   const [liveWeather, setLiveWeather] = useState<WeatherSnapshot>(
     INITIAL_WEATHER_FALLBACK
