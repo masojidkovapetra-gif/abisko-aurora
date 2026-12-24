@@ -62,13 +62,14 @@ export function evaluateVerdict(
       ? { label: "Sky Clarity", value: `Patchy (${openSkyPct}%)`, status: "warn" }
       : { label: "Sky Clarity", value: `Cloudy (${blockingCloud}%)`, status: "fail" };
 
+  const shortBz = `${bz > 0 ? "+" : ""}${bz.toFixed(1)}`;
   const solarCheck: VerdictCheck = isRealStorm
-    ? { label: "Aurora Now", value: `Storm (Bz ${bzText})`, status: "pass" }
+    ? { label: "Aurora Now", value: `Storm (${shortBz})`, status: "pass" }
     : isRealActive
-      ? { label: "Aurora Now", value: `Active (Bz ${bzText})`, status: "pass" }
+      ? { label: "Aurora Now", value: `Active (${shortBz})`, status: "pass" }
       : {
           label: "Aurora Now",
-          value: bz >= 0 ? `Quiet (Bz ${bzText})` : `Weak (Bz ${bzText})`,
+          value: bz >= 0 ? `Quiet (${shortBz})` : `Weak (${shortBz})`,
           status: bz >= 0.5 ? "fail" : "warn",
         };
 
